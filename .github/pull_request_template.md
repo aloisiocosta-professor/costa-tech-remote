@@ -1,11 +1,8 @@
-## Problema e critério de aceite
+## Mudança e issue
 Refs #
 
-## Evidências
-- SHA e execução no GitHub Actions:
-- Teste sintético, Windows interativo ou Android real (discriminar):
-- Qual falha foi observada e quem pode reproduzir:
-
-## Privacidade
-- [ ] Nada de telas reais, chaves, tokens ou endereços privados anexados.
-- [ ] Sem expor serviço na internet ou gravar quadros.
+## Evidência de TDD
+- Vermelho: teste/comando e falha esperada antes da implementação.
+- Verde: resultado após a alteração mínima.
+- Refatoração: o que mudou (ou não foi necessária).
+- Verificação em navegador/dispositivo: ambiente, resultado e o que não foi validado.

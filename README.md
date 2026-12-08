@@ -44,3 +44,11 @@ O host escuta somente em `127.0.0.1`; não use Funnel, encaminhamento no roteado
 ## Desenvolvimento
 
 `feature/* → develop → main`. Cada PR referencia issue e registra teste, SHA e limites. Conventional Commits e SemVer. GitHub Actions valida Node.js 24 em Windows e Linux; não simula a área de trabalho interativa. [Arquitetura e aceite](docs/aceite.md). GitHub Pages é reservado a documentação e demonstração sintética, não ao host.
+
+### TDD e verificações do Git
+
+1. Escreva um teste que descreva o comportamento desejado. Rode `npm test` e observe a falha esperada (vermelho).
+2. Faça a menor mudança que deixa o teste verde. Refatore com os testes verdes.
+3. Só depois use `node scripts/quality.mjs stage <arquivo1> <arquivo2>` para executar a suíte e adicionar os arquivos indicados ao índice. O Git não tem um hook padrão antes de `git add`, portanto o comando guiado é o gate de pré-staging.
+4. Em cada clone, ative os hooks versionados uma vez com `git config --local core.hooksPath .githooks`. Antes de confirmar, confira o caminho anterior se já houver hooks locais. O pre-commit testa a versão staged; o pre-push testa a ponta de cada ref enviada, independentemente das alterações soltas na cópia local.
+5. No PR vinculado à issue, registre a falha inicial, o resultado final e os cenários manuais pendentes. O GitHub Actions roda o mesmo gate no Linux e no Windows. Isso não substitui o ensaio em dispositivos reais.

@@ -20,8 +20,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: .node-version
-      - run: npm run check
-      - run: npm test
+      - name: Executar o mesmo gate local
+        run: node scripts/quality.mjs check
       - name: Validar sintaxe do auxiliar Windows sem capturar
         if: runner.os == 'Windows'
         shell: powershell
