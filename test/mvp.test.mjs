@@ -48,6 +48,20 @@ test('host e origem inválidos não pareiam',async t=>{
   assert.equal((await f.pair(f.code,{Origin:'https://example.org'})).code,403);
   assert.equal((await f.pair(f.code,{'Sec-Fetch-Site':'cross-site'})).code,403);
 });
+test('links externos abrem só a página de pareamento no host autorizado',async t=>{
+  const f=await fixture(t);
+  const headers={Host:new URL(f.remote).host,'Sec-Fetch-Site':'cross-site',
+    'Sec-Fetch-Mode':'navigate','Sec-Fetch-Dest':'document'};
+  const landing=await f.raw('/',{headers});
+  assert.equal(landing.code,200);
+  assert.equal(landing.headers['set-cookie'],undefined);
+  assert.match(landing.headers['content-security-policy'],/frame-ancestors 'none'/);
+  assert.equal((await f.raw('/',{headers:{...headers,Host:'example.org'}})).code,403);
+  assert.equal((await f.raw('/',{headers:{...headers,'Sec-Fetch-Dest':'iframe'}})).code,403);
+  assert.equal((await f.raw('/api/status',{headers})).code,403);
+  assert.equal((await f.raw('/api/frame',{headers})).code,403);
+  assert.equal((await f.pair(f.code,{...headers,Origin:f.remote})).code,403);
+});
 test('pareamento único e cookie HTTPS protegido',async t=>{
   const f=await fixture(t);
   const paired=await f.pair(f.code,{Origin:f.remote,Host:new URL(f.remote).host});

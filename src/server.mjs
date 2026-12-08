@@ -55,10 +55,14 @@ export async function remoteServer({capture, origins, now=Date.now, maxAttempts=
   }
   async function handle(req,res) {
     const send = (status,body,type) => reply(req,res,status,body,type);
-    if (!hosts.has(req.headers.host) || req.headers['sec-fetch-site'] === 'cross-site') {
+    const path = req.url;
+    // An external link can open only the public pairing page, never the API.
+    const isViewerNavigation = path === '/' && req.method === 'GET' &&
+      req.headers['sec-fetch-mode'] === 'navigate' && req.headers['sec-fetch-dest'] === 'document';
+    if (!hosts.has(req.headers.host) ||
+        (req.headers['sec-fetch-site'] === 'cross-site' && !isViewerNavigation)) {
       return send(403,{error:'ORIGEM_RECUSADA'});
     }
-    const path = req.url;
     if (req.method === 'POST' && (path === '/api/pair' || path === '/api/stop')) {
       const origin = req.headers.origin;
       if (!sources.has(origin)) return send(403,{error:'ORIGEM_RECUSADA'});
