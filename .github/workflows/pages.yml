@@ -1,0 +1,62 @@
+name: Documentação no GitHub Pages
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: pages-static-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Validar e montar apenas documentação
+        run: node scripts/build-pages.mjs "$GITHUB_SHA"
+      - name: Guardar artefato do Pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
+        with:
+          path: dist-pages
+
+  deploy:
+    name: pages-deploy
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    concurrency:
+      group: costa-tech-remote-pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
+      - name: Confirmar SHA publicado
+        env:
+          PAGES_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if curl --fail --silent --show-error --max-time 12 "${PAGES_URL%/}/versao.json?sha=$GITHUB_SHA" -o "$RUNNER_TEMP/remote-pages.json" &&
+               jq -e --arg sha "$GITHUB_SHA" '.sha == $sha and .componente == "documentacao"' "$RUNNER_TEMP/remote-pages.json"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
