@@ -1,0 +1,12 @@
+{
+  "name": "costa-tech-remote",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24 <25"},
+  "scripts": {
+    "start": "node src/cli.mjs",
+    "test": "node --test",
+    "check": "node --check src/cli.mjs && node --check src/server.mjs && node --check src/capture.mjs && node --check web/app.js"
+  }
+}
