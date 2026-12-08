@@ -33,7 +33,8 @@ jobs:
 
   browser:
     name: Visualizador em Chromium desktop e móvel
-    runs-on: ubuntu-latest
+    # Playwright 1.58.2 não suporta instalar dependências no Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
