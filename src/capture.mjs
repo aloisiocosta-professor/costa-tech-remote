@@ -31,11 +31,24 @@ export function demoCapture() {
     }
   };
 }
+export function decodeCaptureLine(line) {
+  if (line==='ERROR') throw new Error('CAPTURA_WINDOWS_FALHOU');
+  if (!line.startsWith('JPEG:') || line.length>4_000_010) throw new Error('QUADRO_INVALIDO');
+  const bytes=Buffer.from(line.slice(5),'base64');
+  if (bytes.length<4 || bytes[0]!==255 || bytes[1]!==216 ||
+      bytes.at(-2)!==255 || bytes.at(-1)!==217) throw new Error('QUADRO_INVALIDO');
+  return bytes;
+}
 export function windowsCapture() {
   if (process.platform !== 'win32') throw new Error('CAPTURA_EXIGE_WINDOWS');
   const script = fileURLToPath(new URL('../native/capture.ps1', import.meta.url));
   const powershell = join(process.env.SystemRoot || 'C:\\Windows', 'System32',
     'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  return captureWorker(()=>spawn(powershell,
+    ['-NoLogo','-NoProfile','-NonInteractive','-STA','-File',script],
+    {windowsHide:true,stdio:['pipe','pipe','ignore']}));
+}
+export function captureWorker(spawnWorker,timeoutMs=6000) {
   let worker, pending;
   function cancel(code) {
     if (!pending) return;
@@ -43,17 +56,14 @@ export function windowsCapture() {
     clearTimeout(timer); reject(new Error(code));
   }
   function open() {
-    const child = spawn(powershell, ['-NoLogo','-NoProfile','-NonInteractive','-STA','-File',script],
-      { windowsHide:true, stdio:['pipe','pipe','ignore'] });
+    const child=spawnWorker();
     worker = child;
     const lines = createInterface({ input: child.stdout, crlfDelay: Infinity });
     lines.on('line', line => {
       if (!pending || child !== worker) return;
-      if (line === 'ERROR') return cancel('CAPTURA_WINDOWS_FALHOU');
-      if (!line.startsWith('JPEG:') || line.length > 4_000_010) return cancel('QUADRO_INVALIDO');
-      const bytes = Buffer.from(line.slice(5),'base64');
-      if (bytes.length < 4 || bytes[0] !== 255 || bytes[1] !== 216 ||
-          bytes.at(-2) !== 255 || bytes.at(-1) !== 217) return cancel('QUADRO_INVALIDO');
+      let bytes;
+      try { bytes=decodeCaptureLine(line); }
+      catch (error) { return cancel(error.message); }
       const { resolve, timer } = pending; pending = undefined;
       clearTimeout(timer); resolve(bytes);
     });
@@ -75,7 +85,7 @@ export function windowsCapture() {
           cancel('CAPTURA_WINDOWS_TIMEOUT');
           if (worker === child) worker = undefined;
           child.kill();
-        }, 6000);
+        }, timeoutMs);
         pending = { resolve,reject,timer };
         child.stdin.write('FRAME\n');
       });

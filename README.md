@@ -52,3 +52,12 @@ O host escuta somente em `127.0.0.1`; não use Funnel, encaminhamento no roteado
 3. Só depois use `node scripts/quality.mjs stage <arquivo1> <arquivo2>` para executar a suíte e adicionar os arquivos indicados ao índice. O Git não tem um hook padrão antes de `git add`, portanto o comando guiado é o gate de pré-staging.
 4. Em cada clone, ative os hooks versionados uma vez com `git config --local core.hooksPath .githooks`. Antes de confirmar, confira o caminho anterior se já houver hooks locais. O pre-commit testa a versão staged; o pre-push testa a ponta de cada ref enviada, independentemente das alterações soltas na cópia local.
 5. No PR vinculado à issue, registre a falha inicial, o resultado final e os cenários manuais pendentes. O GitHub Actions roda o mesmo gate no Linux e no Windows. Isso não substitui o ensaio em dispositivos reais.
+
+### Suíte de qualidade
+
+- `npm run test:unit`: opções do CLI, regras de acesso, captura sintética e protocolo do auxiliar.
+- `npm run test:integration`: HTTP, CLI em subprocesso e validações Git em repositórios temporários.
+- `npm test`: as duas camadas acima, com limiares de cobertura do servidor e dos módulos Node.js.
+- `npm ci`, `npx playwright install chromium`, `npm run test:e2e`: abre o app real em Chromium desktop e móvel com tela fictícia. Playwright é apenas uma dependência de desenvolvimento.
+
+Veja a [matriz de qualidade e roteiro de aceite](docs/qualidade.md). Executar o app não exige navegador de testes instalado por npm.
