@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node src/cli.mjs",
     "test": "node --experimental-test-coverage --test-coverage-include=\"src/*.mjs\" --test-coverage-lines=85 --test-coverage-branches=80 --test-coverage-functions=75 --test \"test/unit/*.test.mjs\" \"test/integration/*.test.mjs\"",
-    "check": "node --check src/cli.mjs && node --check src/server.mjs && node --check src/capture.mjs && node --check web/app.js && node --check scripts/quality.mjs && node --check src/options.mjs && node --check src/access-policy.mjs && node --check playwright.config.mjs && node --check e2e/remote.spec.mjs",
+    "check": "node --check src/cli.mjs && node --check src/server.mjs && node --check src/capture.mjs && node --check web/app.js && node --check web/frame-meter.js && node --check scripts/quality.mjs && node --check src/options.mjs && node --check src/access-policy.mjs && node --check playwright.config.mjs && node --check e2e/remote.spec.mjs",
     "test:unit": "node --test \"test/unit/*.test.mjs\"",
     "test:integration": "node --test \"test/integration/*.test.mjs\"",
     "test:e2e": "playwright test"

@@ -29,7 +29,9 @@ async function fixture(t,options={}) {
 test('sem pareamento não captura nem expõe status',async t=>{
   let n=0;
   const f=await fixture(t,{capture:{next(){n++;},close(){}}});
-  assert.equal((await f.raw('/api/frame')).code,401);
+  const denied=await f.raw('/api/frame');
+  assert.equal(denied.code,401);
+  assert.equal(denied.headers['x-host-frame-ms'],undefined);
   assert.equal((await f.raw('/api/status')).code,401);
   assert.equal(n,0);
 });
@@ -76,6 +78,10 @@ test('sessão local recebe PNG válido, atualizado e sem cache do navegador',asy
   const a=await f.raw('/api/frame',{headers});
   assert.equal(a.code,200); assert.equal(a.headers['content-type'],'image/png');
   assert.equal(a.headers['cache-control'],'no-store');
+  assert.match(a.headers['x-host-frame-ms'] ?? '',/^\d+\.\d{2}$/);
+  const reused=await f.raw('/api/frame',{headers});
+  assert.equal(reused.headers['x-frame-sequence'],a.headers['x-frame-sequence']);
+  assert.equal(reused.headers['x-host-frame-ms'],a.headers['x-host-frame-ms']);
   assert.equal(a.bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
   assert.equal(a.bytes.readUInt32BE(16),320); assert.equal(a.bytes.readUInt32BE(20),180);
   tm+=1000;

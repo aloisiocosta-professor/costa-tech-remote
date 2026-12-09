@@ -28,3 +28,12 @@ O fluxo de tela real Windows → Chrome Android funcionou no mesmo Wi-Fi por Tai
 | Fallback sinalizado | Pendente | |
 
 Usar “pendente” ou “não aplicável” quando pertinente. Não anexar imagens, credenciais, dados digitados, códigos ou URLs privadas. Não promover candidato a release em `main` com um critério obrigatório pendente.
+
+## Diagnóstico da cadência do MVP
+
+Depois de parear, abra **Diagnóstico da transmissão**. Aguarde pelo menos 10 amostras com a aba em primeiro plano. Registre modo, cadência, intervalo p95 e as três durações sem copiar imagem ou código. Repita para demo e tela de teste no Android.
+
+- **Host**: tempo de produção do quadro no host. Na captura JPEG inclui IPC, captura e codificação, ainda sem separar essas etapas.
+- **HTTP total**: início do pedido até o corpo completo no navegador; já inclui o host e não mede só a rede.
+- **Decodificação**: início da decodificação até a imagem pronta no navegador. A cadência é de sequências únicas decodificadas; não é contagem de apresentações no compositor. Use o ensaio físico acima para aceite de vídeo.
+- O MVP usa espera de 1000 ms entre consultas. Este diagnóstico é a linha de base, não uma otimização que entrega 60 FPS.

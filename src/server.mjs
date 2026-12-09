@@ -6,6 +6,7 @@ import {accessPolicy} from './access-policy.mjs';
 const publicFiles = {
   '/': ['../web/index.html','text/html; charset=utf-8'],
   '/app.js': ['../web/app.js','text/javascript; charset=utf-8'],
+  '/frame-meter.js': ['../web/frame-meter.js','text/javascript; charset=utf-8'],
   '/style.css': ['../web/style.css','text/css; charset=utf-8']
 };
 const token = () => randomBytes(18).toString('base64url');
@@ -41,12 +42,13 @@ export async function remoteServer({capture, origins, now=Date.now, maxAttempts=
   async function frame() {
     if (cached && now() - cached.at < 900) return cached;
     if (inFlight) return inFlight;
+    const started=performance.now();
     inFlight = Promise.resolve().then(() => capture.next()).then(data => {
       if (!Buffer.isBuffer(data) || !data.length || data.length > 3_000_000) {
         throw new Error('QUADRO_INVALIDO');
       }
       captureError = null;
-      return cached = {data,id:++seq,at:now()};
+      return cached = {data,id:++seq,at:now(),hostMs:(performance.now()-started).toFixed(2)};
     }).catch(error => {
       captureError = safeErrors.has(error.message) ? error.message : 'FALHA_DE_CAPTURA';
       throw error;
@@ -104,6 +106,7 @@ export async function remoteServer({capture, origins, now=Date.now, maxAttempts=
       const shot=await frame();
       if (session !== current || !auth(req)) return send(401,{error:'SEM_SESSAO'});
       res.setHeader('X-Frame-Sequence',String(shot.id));
+      res.setHeader('X-Host-Frame-Ms',shot.hostMs);
       return send(200,shot.data,capture.type);
     } catch { return send(503,{error:captureError ?? 'FALHA_DE_CAPTURA'}); }
   }
