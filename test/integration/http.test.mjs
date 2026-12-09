@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { request } from 'node:http';
-import { remoteServer } from '../src/server.mjs';
-import { demoCapture, windowsCapture } from '../src/capture.mjs';
+import { remoteServer } from '../../src/server.mjs';
+import { demoCapture, windowsCapture } from '../../src/capture.mjs';
 
 async function fixture(t,options={}) {
   const pre=createServer().listen(0,'127.0.0.1'); await once(pre,'listening');
@@ -124,4 +124,36 @@ test('pedidos simultâneos não disparam múltiplas capturas',async t=>{
 });
 test('captura real não é iniciada em outros sistemas', {skip:process.platform==='win32'}, ()=>{
   assert.throws(()=>windowsCapture(),/CAPTURA_EXIGE_WINDOWS/);
+});
+
+test('requisições inválidas não confundem diagnóstico e não consomem o código',async t=>{
+  const f=await fixture(t);
+  const headers={Origin:f.origin,'Content-Type':'application/json'};
+  assert.equal((await f.raw('/api/pair',{method:'POST',headers,body:'{'})).code,400);
+  assert.equal((await f.raw('/api/pair',{method:'POST',headers,body:JSON.stringify({code:f.code,extra:'x'.repeat(129)})})).code,400);
+  assert.equal((await f.raw('/api/status',{method:'PUT'})).code,405);
+  assert.equal((await f.pair()).code,200);
+});
+
+test('dois pedidos concorrentes não conseguem parear com o mesmo código',async t=>{
+  const f=await fixture(t);
+  const responses=await Promise.all([f.pair(),f.pair()]);
+  assert.deepEqual(responses.map(r=>r.code).sort(),[200,410]);
+  assert.equal(responses.filter(r=>r.headers['set-cookie']).length,1);
+});
+
+test('revogar durante a captura impede entrega de quadro em andamento',async t=>{
+  let start, resolveFrame;
+  const started=new Promise(r=>{start=r;});
+  const waiting=new Promise(r=>{resolveFrame=r;});
+  const f=await fixture(t,{capture:{mode:'demo',type:'image/png',close(){},next(){start();return waiting;}}});
+  const headers={Origin:f.origin,Cookie:f.cookie(await f.pair())};
+  const pending=f.raw('/api/frame',{headers});
+  try {
+    await started;
+    assert.equal((await f.raw('/api/stop',{method:'POST',headers})).code,200);
+  } finally {
+    resolveFrame(Buffer.from('synthetic'));
+  }
+  assert.equal((await pending).code,401);
 });

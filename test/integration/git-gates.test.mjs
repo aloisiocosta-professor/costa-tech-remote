@@ -25,7 +25,7 @@ function fixture(t) {
   ok(git('config','commit.gpgsign','false'));
   writeFileSync(join(root,'package.json'),JSON.stringify({scripts:{check:'node --check behavior.mjs',test:'node behavior.mjs'}}));
   mkdirSync(join(root,'scripts'));
-  const source=fileURLToPath(new URL('../scripts/quality.mjs',import.meta.url));
+  const source=fileURLToPath(new URL('../../scripts/quality.mjs',import.meta.url));
   copyFileSync(source,join(root,'scripts/quality.mjs'));
   put(0);
   ok(git('add','.'));

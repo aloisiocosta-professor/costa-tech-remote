@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import {accessPolicy} from './access-policy.mjs';
 
 const publicFiles = {
   '/': ['../web/index.html','text/html; charset=utf-8'],
@@ -13,8 +14,7 @@ const equal = (a,b) => validToken(a) && validToken(b) && timingSafeEqual(Buffer.
 const safeErrors = new Set(['CAPTURA_WINDOWS_FALHOU','CAPTURA_WINDOWS_INDISPONIVEL',
   'CAPTURA_WINDOWS_TIMEOUT','QUADRO_INVALIDO','CAPTURA_OCUPADA']);
 export async function remoteServer({capture, origins, now=Date.now, maxAttempts=16}) {
-  const sources = new Set(origins.map(origin => new URL(origin).origin));
-  const hosts = new Set([...sources].map(origin => new URL(origin).host));
+  const policy=accessPolicy(origins);
   const assets = new Map();
   for (const [path,[file,type]] of Object.entries(publicFiles)) {
     assets.set(path,[await readFile(new URL(file,import.meta.url)),type]);
@@ -56,16 +56,12 @@ export async function remoteServer({capture, origins, now=Date.now, maxAttempts=
   async function handle(req,res) {
     const send = (status,body,type) => reply(req,res,status,body,type);
     const path = req.url;
-    // An external link can open only the public pairing page, never the API.
-    const isViewerNavigation = path === '/' && req.method === 'GET' &&
-      req.headers['sec-fetch-mode'] === 'navigate' && req.headers['sec-fetch-dest'] === 'document';
-    if (!hosts.has(req.headers.host) ||
-        (req.headers['sec-fetch-site'] === 'cross-site' && !isViewerNavigation)) {
+    if (!policy.allowsRequest(req.method,path,req.headers)) {
       return send(403,{error:'ORIGEM_RECUSADA'});
     }
     if (req.method === 'POST' && (path === '/api/pair' || path === '/api/stop')) {
       const origin = req.headers.origin;
-      if (!sources.has(origin)) return send(403,{error:'ORIGEM_RECUSADA'});
+      if (!policy.allowsPairOrigin(origin)) return send(403,{error:'ORIGEM_RECUSADA'});
       if (path === '/api/stop') {
         if (!auth(req)) return send(401,{error:'SEM_SESSAO'});
         session = null; cached = undefined; capture.close();
