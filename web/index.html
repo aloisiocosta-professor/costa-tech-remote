@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>COSTA TECH Remote</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" type="module"></script>
+</head>
+<body>
+<main>
+<header><p class="overline">COSTA TECH · REDE PRIVADA</p>
+<h1>Visualizador remoto</h1>
+<p>Veja a tela do Windows. Este visualizador não envia comandos ao PC.</p></header>
+<section class="card" id="pair-panel" aria-labelledby="pair-title">
+<h2 id="pair-title">Parear com o host</h2>
+<form id="pair">
+<label for="code">Código de uso único</label>
+<input id="code" name="code" type="password" inputmode="text" autocomplete="off" autocapitalize="none" spellcheck="false" minlength="24" maxlength="24" pattern="[A-Za-z0-9_\-]{24}" required aria-describedby="hint">
+<p id="hint">Copie o código exibido no terminal do PC. Ele expira em 5 minutos.</p>
+<button type="submit">Parear</button>
+</form>
+</section>
+<section id="viewer" hidden aria-labelledby="view-title">
+<div class="heading"><h2 id="view-title" tabindex="-1">Tela do host</h2><span class="pill" id="mode"></span></div>
+<figure><img id="frame" alt="Quadro recebido da tela do host" hidden><figcaption id="caption">Aguardando imagem.</figcaption></figure>
+<p id="metrics">Quadros exibidos: 0</p>
+<button id="stop" type="button">Encerrar visualização</button>
+</section>
+<p id="message" role="status" aria-live="polite"></p>
+</main>
+</body></html>
