@@ -41,7 +41,11 @@ const test=base.extend({
     } finally {
       clearTimeout(timer);
       lines.close();
-      if (links.listening) await new Promise(r=>links.close(r));
+      if (links.listening) await new Promise((resolve,reject)=>{
+        links.close(error=>error ? reject(error) : resolve());
+        // A aba ainda existe no teardown e pode ter conexões de preconnect abertas.
+        links.closeAllConnections();
+      });
       child.kill();
       await exited.catch(()=>{});
     }

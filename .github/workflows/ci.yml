@@ -32,9 +32,13 @@ jobs:
           if ($errors.Count) { $errors; exit 1 }
 
   browser:
-    name: Visualizador em Chromium desktop e móvel
-    # Playwright 1.58.2 não suporta instalar dependências no Ubuntu 26.04.
-    runs-on: ubuntu-24.04
+    name: Chromium desktop e móvel (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # Playwright 1.58.2 não suporta instalar dependências no Ubuntu 26.04.
+        platform: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.platform }}
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -44,5 +48,8 @@ jobs:
         with:
           node-version-file: .node-version
       - run: npm ci --ignore-scripts
-      - run: npx playwright install --with-deps chromium
+      - if: runner.os == 'Linux'
+        run: npx playwright install --with-deps chromium
+      - if: runner.os == 'Windows'
+        run: npx playwright install chromium
       - run: npm run test:e2e
