@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Documentação pública do protótipo COSTA TECH Remote.">
+<title>COSTA TECH Remote | Documentação</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header class="top">
+  <a href="./" aria-label="COSTA TECH Remote, início">COSTA TECH <strong>Remote</strong></a>
+  <nav aria-label="Documentação"><a href="#estado">Estado do MVP</a><a href="#teste">Testar</a></nav>
+</header>
+<main id="conteudo">
+  <p class="label">DOCUMENTAÇÃO DO PROJETO</p>
+  <h1>Visualização remota, em rede privada.</h1>
+  <p class="intro">Um protótipo em Node.js 24 para visualizar a tela de um Windows em outro navegador. Este site é apenas documentação: não se conecta ao computador de ninguém.</p>
+  <section id="estado" aria-labelledby="estado-titulo">
+    <h2 id="estado-titulo">Estado do MVP</h2>
+    <p>O visualizador em desenvolvimento é somente leitura, com pareamento de uso único. A demonstração sintética e o CI já foram verificados. A captura em uma sessão real do Windows e a reprodução no Android ainda precisam de validação.</p>
+    <p><a href="https://github.com/aloisiocosta-professor/costa-tech-remote/pull/4">Ver implementação em desenvolvimento</a></p>
+  </section>
+  <section id="teste" aria-labelledby="teste-titulo">
+    <h2 id="teste-titulo">Testar sem capturar sua tela</h2>
+    <p>Siga as instruções no PR e use o modo <code>--demo</code>. Esse modo exibe apenas barras coloridas geradas pelo programa. Use uma rede privada para testes com tela real e nunca compartilhe códigos de pareamento em issues.</p>
+    <p><a href="https://github.com/aloisiocosta-professor/costa-tech-remote/issues/2">Ver o roteiro do piloto</a></p>
+  </section>
+</main>
+<footer><a href="https://github.com/aloisiocosta-professor/costa-tech-remote">Repositório no GitHub</a> · <a href="./versao.json">SHA da documentação</a></footer>
+</body>
+</html>
