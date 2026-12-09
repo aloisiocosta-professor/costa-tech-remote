@@ -69,10 +69,14 @@ test('abre por link externo, para o código inválido, recebe imagem e revoga',a
   await page.getByRole('button',{name:'Parear',exact:true}).click();
   await expect(page.getByRole('img',{name:'Quadro recebido da tela do host'})).toHaveJSProperty('naturalWidth',320);
   await expect(page.getByText(/Quadros exibidos: [2-9]/)).toBeVisible();
+  await page.getByText('Diagnóstico da transmissão', {exact:true}).click();
+  await expect(page.locator('#diagnostics')).toContainText(/Cadência: .+ FPS/);
+  await expect(page.locator('#diagnostics')).toContainText(/Host: .+ ms/);
   const stopped=page.waitForResponse(r=>r.url().endsWith('/api/stop'));
   await page.getByRole('button',{name:'Encerrar visualização'}).click();
   expect((await stopped).status()).toBe(200);
   await expect(page.getByRole('heading',{name:'Tela do host'})).toBeHidden();
+  await expect(page.locator('#diagnostics')).toBeHidden();
   expect((await page.request.get(demo.origin+'/api/frame')).status()).toBe(401);
   expect(errors).toEqual([]);
 });
