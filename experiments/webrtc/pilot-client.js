@@ -1,7 +1,18 @@
+import {checkMediaRoute} from './ice-route.mjs';
 const role=document.body.dataset.role;
 const status=document.querySelector('#status'), stopButton=document.querySelector('#stop');
 const video=document.querySelector('video'), code=document.querySelector('#code');
+const route=document.querySelector('#route'), routeResult=document.querySelector('#route-result');
+const localInput=document.querySelector('#local-ip'),remoteInput=document.querySelector('#remote-ip');
+const confirmed=document.querySelector('#confirm-ips');
 let peer, stream, tick, raf, stopped=false;
+const messages={
+  NEEDS_CONFIRMATION:'Confira os dois IPs e marque a confirmação.',
+  MATCH:'O par de mídia coincide com os dois IPs informados nesta medição.',
+  DIFFERENT:'O par de mídia não coincide com os IPs informados.',
+  OTHER_PATH:'A mídia não usa um par direto dos aparelhos.',
+  INCONCLUSIVE:'Não foi possível verificar a rota da mídia.'
+};
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function send(path,body) {
   const response=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(2500),...(body===undefined?{}:{
@@ -16,6 +27,8 @@ function stop(message='Piloto encerrado.') {
   stream?.getTracks().forEach(t=>t.stop());
   if(video.srcObject) video.srcObject.getTracks().forEach(t=>t.stop());
   video.srcObject=null; video.hidden=true; stopButton.hidden=true;
+  route.hidden=true; routeResult.textContent='Não verificada.';
+  localInput.value=remoteInput.value='';confirmed.checked=false;
   peer?.close();
   if(code) code.textContent='';
   status.textContent=message;
@@ -53,6 +66,8 @@ function common() {
   peer=new RTCPeerConnection({iceServers:[]});
   stopButton.hidden=false;
   peer.addEventListener('connectionstatechange',()=>{
+    if(peer.connectionState==='connected'&&!stopped)route.hidden=false;
+    else {route.hidden=true;routeResult.textContent='Não verificada.';}
     if(peer.connectionState==='failed')stop('Não foi possível conectar a mídia privada.');
   });
 }
@@ -104,6 +119,20 @@ async function viewer(event) {
     await send('/signal',await local(await peer.createAnswer()));
   } catch(error) {stop(error.message);}
 }
+document.querySelector('#route-check').addEventListener('click',async event=>{
+  const input={local:localInput.value,remote:remoteInput.value,confirmed:confirmed.checked};
+  localInput.value=remoteInput.value='';confirmed.checked=false;
+  const button=event.currentTarget;button.disabled=true;
+  let result='INCONCLUSIVE';
+  try {
+    if(!input.confirmed)result='NEEDS_CONFIRMATION';
+    else if(peer?.connectionState==='connected')result=checkMediaRoute(await peer.getStats(),role,input);
+  } catch {} finally {
+    input.local=input.remote='';
+    button.disabled=false;
+    if(!stopped&&!route.hidden)routeResult.textContent=messages[result];
+  }
+});
 stopButton.addEventListener('click',()=>{
   stop();void send('/stop',{}).catch(()=>{});
 });

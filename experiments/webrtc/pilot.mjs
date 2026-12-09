@@ -32,7 +32,13 @@ function page(role) {
     ? '<button id="start">Iniciar vídeo sintético</button><p>Código para o visualizador: <output id="code"></output></p>'
     : '<form id="pair"><label for="input">Código do host</label><input id="input" type="password" required minlength="24" maxlength="24" autocomplete="off"><button>Parear</button></form>';
   return '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Laboratório privado</title><body data-role="'+role+'"><h1>Piloto WebRTC sintético</h1><p>Não captura tela, áudio ou entrada.</p>'+control+
-    '<p role="status" id="status">Aguardando início.</p><video autoplay muted playsinline hidden width="320"></video><button id="stop" hidden>Encerrar piloto</button><script type="module" src="/pilot-client.js"></script></body></html>';
+    '<p role="status" id="status">Aguardando início.</p><video autoplay muted playsinline hidden width="320"></video>'+
+    '<section id="route" hidden aria-label="Diagnóstico da rota"><h2>Rota da mídia</h2><p>Use os IPs conferidos no Tailscale dos dois aparelhos. Eles não são enviados.</p>'+
+    '<label for="local-ip">IP Tailscale deste aparelho</label> <input id="local-ip" type="password" maxlength="45" autocomplete="off"><br>'+
+    '<label for="remote-ip">IP Tailscale do outro aparelho</label> <input id="remote-ip" type="password" maxlength="45" autocomplete="off"><br>'+
+    '<label><input id="confirm-ips" type="checkbox"> Conferi no Tailscale dos dois aparelhos</label><br>'+
+    '<button id="route-check" type="button">Conferir rota</button> <output id="route-result">Não verificada.</output></section>'+
+    '<button id="stop" hidden>Encerrar piloto</button><script type="module" src="/pilot-client.js"></script></body></html>';
 }
 async function json(req) {
   if(req.headers['content-type']?.split(';')[0]!=='application/json' ||
@@ -47,7 +53,7 @@ async function json(req) {
 }
 export async function startPilot({viewerOrigin,loopbackTest=false,hostPort=0,viewerPort=0}={}) {
   const external=loopbackTest ? undefined : published(viewerOrigin);
-  const js=await readFile(new URL('./pilot-client.js',import.meta.url));
+  const [js,route]=await Promise.all([readFile(new URL('./pilot-client.js',import.meta.url)),readFile(new URL('./ice-route.mjs',import.meta.url))]);
   let hostOrigin,viewerTarget,session,code,hostSecret,viewerSecret,attempts=0,paired=false,ended=false,expires;
   const end=()=>{
     ended=true; clearTimeout(expires);
@@ -69,6 +75,7 @@ export async function startPilot({viewerOrigin,loopbackTest=false,hostPort=0,vie
       if(!origin || req.headers.host!==new URL(origin).host) return send(403,{error:'ORIGEM_RECUSADA'});
       if(req.method==='GET' && path==='/') return send(200,page(role),'text/html; charset=utf-8');
       if(req.method==='GET' && path==='/pilot-client.js') return send(200,js,'text/javascript; charset=utf-8');
+      if(req.method==='GET' && path==='/ice-route.mjs') return send(200,route,'text/javascript; charset=utf-8');
       const post=req.method==='POST', get=req.method==='GET';
       if(post && req.headers.origin!==origin) return send(403,{error:'ORIGEM_RECUSADA'});
       if(get && req.headers['sec-fetch-site'] && req.headers['sec-fetch-site']!=='same-origin')
